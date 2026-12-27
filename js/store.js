@@ -38,6 +38,17 @@ const PATCHES = [
       }
     }
   } },
+  // Dec 27: Saturday's food was logged on Sunday by mistake. Move it back a day. Only that log (matched by what was eaten),
+  // and only entries made before the request, so anything really eaten on Sunday stays put.
+  { id: 'dec27-food-to-dec26', run: (s) => {
+    const days = s.food?.days, from = days?.['2026-12-27'] || [];
+    if (!from.some((e) => /snow crab|chick-fil-a|cake puck|barebells/i.test(e.name))) return;
+    const moves = (e) => (e.ts || 0) < 1798351662868;
+    days['2026-12-26'] = [...(days['2026-12-26'] || []), ...from.filter(moves)];
+    days['2026-12-27'] = from.filter((e) => !moves(e));
+    if (!days['2026-12-27'].length) delete days['2026-12-27'];
+    s.meta = { ...(s.meta || {}), updatedAt: Date.now() };
+  } },
 ];
 function applyPatches(s) {
   s.appliedPatches ||= [];

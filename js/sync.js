@@ -106,10 +106,11 @@ export function merge(local, remote) {
   const fo = older.food || {}, fn = newer.food || {};
   out.food = JSON.parse(JSON.stringify(fn));
   out.food.days ||= {};
+  const placed = new Set(Object.values(out.food.days).flat().map((e) => e.id)); // an entry moved to another day stays moved
   for (const [date, list] of Object.entries(fo.days || {})) {
     const cur = out.food.days[date] || [];
-    const ids = new Set(cur.map((e) => e.id));
-    out.food.days[date] = [...cur, ...list.filter((e) => !ids.has(e.id))].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    const add = list.filter((e) => !placed.has(e.id));
+    if (cur.length || add.length) out.food.days[date] = [...cur, ...add].sort((a, b) => (a.ts || 0) - (b.ts || 0));
   }
   const custom = new Map();
   for (const c of [...(fo.custom || []), ...(fn.custom || [])]) custom.set(c.id, c);
