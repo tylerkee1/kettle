@@ -32,7 +32,7 @@ const LEG_MUSCLES = new Set(['quads', 'hamstrings', 'glutes', 'calves']);
 const sideWord = (e) => (LEG_MUSCLES.has(e.muscles?.[0]) ? 'leg' : 'arm');
 
 
-export const APP_VERSION = 'v26';
+export const APP_VERSION = 'v27';
 
 // ---------------------------------------------------------------- UI state
 const ui = { tab: 'today', dayId: null, progMode: 'exercises', weekOffset: 0, pickedToday: null };
@@ -1127,7 +1127,7 @@ function renderFood() {
   const prog = nut.progress(), calS = nut.streak('calHit'), pS = nut.streak('pHit');
   const pct = g.cal ? t.cal / g.cal : 0;
   const left = g.cal - t.cal;
-  const heroMsg = !st.n ? 'Nothing logged yet — let’s eat.' : st.calHit ? (left > 0 ? `Goal hit! ${fmtInt(left)} cal of wiggle room` : `Goal hit! +${fmtInt(-left)} over`) : left > 0 ? `${fmtInt(left)} cal to go` : `${fmtInt(-left)} over target`;
+  const heroMsg = !st.n ? 'Nothing logged yet — let’s eat.' : st.calHit ? (Math.round(-left) > 0 ? `Goal hit! ${fmtInt(-left)} over` : 'Goal hit!') : `${fmtInt(left)} cal to go`;
   // week strip (Mon–Sun containing the selected date)
   const ws = weekStart(date);
   const week = Array.from({ length: 7 }, (_, i) => addDays(ws, i)).map((d) => {
@@ -1160,7 +1160,7 @@ function renderFood() {
     <div class="card hero ${st.calHit ? 'won' : ''}">
       <div class="row" style="align-items:flex-end"><div class="grow"><div class="k">Calories</div><div class="big">${lcd(Math.round(t.cal))}<span class="of">/${g.cal}</span></div></div>
         <button class="chip" id="fgoals">Targets</button></div>
-      ${glowBar(pct, `${Math.round(pct * 100)}%`, pct > 1.15 ? 'over' : '')}
+      ${glowBar(pct, `${st.calHit ? Math.round(pct * 100) : Math.min(99, Math.round(pct * 100))}%`)}
       <div class="hero-msg">${heroMsg}</div>
       <div class="macro-bars">${MACROS.map((m) => { const v = t[m.k], tg = g[m.k]; const p = tg ? Math.min(1, v / tg) : 0; return `<div class="mb"><div class="row"><span class="dot" style="background:${m.color}"></span><span class="grow">${m.name}</span><b>${r0(v)}</b><span class="muted">/${tg}g</span></div><div class="bar"><div style="width:${p * 100}%;${p > 0 ? 'min-width:12px;' : ''}background:linear-gradient(90deg,${tint(m.color, .45)},${m.color});box-shadow:0 0 14px ${m.color}66"></div></div></div>`; }).join('')}</div>
       <div class="hgoals">${goal(st.calHit, 'flame', 'Calories', isToday ? calS.n : 0)}${goal(st.pHit, 'bolt', 'Protein', isToday ? pS.n : 0)}${goal(st.dialed, 'target', 'Macros', 0)}</div>
@@ -1524,11 +1524,11 @@ function openAchievements() {
     <div class="badges">${nut.BADGES.map((b) => `<div class="bdg ${got.includes(b.id) ? 'on' : ''}"><div class="bi">${I[b.icon]}</div><b>${b.name}</b><span>${b.desc}</span></div>`).join('')}</div>
     <div class="section-title">How to earn XP</div>
     <div class="card small" style="line-height:1.7">
-      Hitting calories means 95–115% of your target.<br>
+      A goal is hit when you reach your target. Going over still counts.<br>
       +${nut.XP.log} XP per food logged (up to ${nut.XP.logCap}/day)<br>
       +${nut.XP.cal} XP for hitting calories, plus +${nut.XP.streakPerDay} per day of streak (up to +${nut.XP.streakCap})<br>
       +${nut.XP.p} XP for hitting protein<br>
-      +${nut.XP.dialed} XP when all three macros land within 10%</div>`);
+      +${nut.XP.dialed} XP for hitting protein, carbs and fat on the same day</div>`);
 }
 
 function openTargets(after) {

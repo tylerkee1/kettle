@@ -473,7 +473,6 @@ select.input { background-image: linear-gradient(45deg, transparent 50%, var(--i
 .cal-bar.glow { --h: 44px; position: relative; height: var(--h); border-radius: calc(var(--h) / 2); background: rgba(185, 220, 143, .11); margin: 16px 0 14px; overflow: visible; display: flex; align-items: center; justify-content: flex-end; }
 .cal-bar.glow .fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #C9EA6A 0%, #A6E39A 45%, #7FE3C4 100%);
   box-shadow: 0 0 22px rgba(127, 227, 196, .42), 0 0 6px rgba(201, 234, 106, .35); transition: width .9s cubic-bezier(.2, 1, .3, 1); }
-.cal-bar.glow.over .fill { background: linear-gradient(90deg, #DCC85A, #D4704C); box-shadow: 0 0 22px rgba(212, 112, 76, .45); }
 .cal-bar.glow .gb-label { position: relative; z-index: 1; padding: 0 18px; font-size: 15px; font-weight: 500; color: var(--lcd-on); white-space: nowrap; }
 .cal-bar.glow .gb-label.on-fill { color: #10130D; }
 .cal-bar.glow.sm { --h: 14px; margin: 12px 0 14px; background: rgba(27, 29, 23, .12); }

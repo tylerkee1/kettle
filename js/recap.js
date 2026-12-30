@@ -66,7 +66,7 @@ function focusTip(R) {
   if (R.sessions.length < R.planned) tips.push([R.planned - R.sessions.length, `Get all ${R.planned} workouts in — you hit ${R.sessions.length}.`]);
   if (R.food.logged < 5) tips.push([3, 'Log food on more days — aim for every day.']);
   else if (R.food.pHit < 5) tips.push([2.5, `Protein: hit ${R.food.goalP} g on 5+ days (you hit ${R.food.pHit}).`]);
-  else if (R.food.calHit < 5) tips.push([2, `Calories: land in range on 5+ days (you hit ${R.food.calHit}).`]);
+  else if (R.food.calHit < 5) tips.push([2, `Calories: reach ${int(R.food.goalCal)} on 5+ days (you hit ${R.food.calHit}).`]);
   if (R.body.change != null && R.body.change < R.body.lo) tips.push([2.2, state.settings.autoCal === false ? 'Weight is climbing slower than planned — add ~200 cal a day.' : 'Weight is climbing slower than planned — hit your calorie target every day.']);
   if (R.body.change != null && R.body.change > R.body.hi + 0.25) tips.push([2.1, state.settings.autoCal === false ? 'Weight is climbing fast — trim ~150 cal a day.' : 'Weight is climbing fast — stay close to your calorie target.']);
   if (R.body.n < 4) tips.push([1, 'Weigh in at least 4 mornings so the trend means something.']);

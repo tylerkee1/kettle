@@ -97,12 +97,12 @@ const sig = (list) => list.map((e) => `${e.name}|${e.qty}|${e.cal}`).sort().join
 export const isSavedMeal = (entries) => savedMeals().some((m) => sig(m.items) === sig(entries));
 
 // ---------- goals
-// Bulking: calories count as hit between 95% and 115% of target; protein at ~100%; "dialed" = all 3 macros within ±10%.
+// A goal is hit once the number on screen reaches the target. Going over still counts. "dialed" = protein, carbs and fat all reached.
 export function status(date) {
   const t = totals(date), g = targets(date), n = dayLog(date).length;
-  const calHit = n > 0 && t.cal >= g.cal * 0.95 && t.cal <= g.cal * 1.15;
-  const pHit = n > 0 && t.p >= g.p * 0.98;
-  const dialed = n > 0 && [['p', g.p], ['c', g.c], ['f', g.f]].every(([k, v]) => v > 0 && Math.abs(t[k] - v) / v <= 0.1);
+  const hit = (k) => n > 0 && g[k] > 0 && Math.round(t[k]) >= g[k];
+  const calHit = hit('cal'), pHit = hit('p');
+  const dialed = pHit && hit('c') && hit('f');
   return { t, n, calHit, pHit, dialed };
 }
 
@@ -153,7 +153,7 @@ export const BADGES = [
   { id: 'first', icon: 'plate', name: 'First Bite', desc: 'Log your first food', test: (p) => p.logs >= 1 },
   { id: 'p3', icon: 'bolt', name: 'Protein Pro', desc: 'Hit protein 3 days in a row', test: (p) => p.bestP >= 3 },
   { id: 'cal7', icon: 'flame', name: 'Surplus Week', desc: 'Hit calories 7 days in a row', test: (p) => p.bestCal >= 7 },
-  { id: 'dialed', icon: 'target', name: 'Dialed In', desc: 'All 3 macros within 10% in a day', test: (p) => p.dialedDays >= 1 },
+  { id: 'dialed', icon: 'target', name: 'Dialed In', desc: 'Hit all 3 macros in a day', test: (p) => p.dialedDays >= 1 },
   { id: 'p14', icon: 'trophy', name: 'Protein Machine', desc: 'Hit protein 14 days in a row', test: (p) => p.bestP >= 14 },
   { id: 'cal30', icon: 'peak', name: 'Bulk Mode', desc: 'Hit calories 30 days in a row', test: (p) => p.bestCal >= 30 },
   { id: 'logs100', icon: 'book', name: 'Logbook', desc: 'Log 100 foods', test: (p) => p.logs >= 100 },
