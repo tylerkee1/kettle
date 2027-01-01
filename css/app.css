@@ -845,3 +845,13 @@ input, textarea, select { font-size: max(16px, 1em); }
 .grip-card { line-height: 1.45; font-size: 15px; }
 .grip-card b { font-size: 17px; font-weight: 600; }
 .grip-card p { margin: 6px 0 0; }
+
+/* ---------- goal weight */
+.gw-entry .num-in::placeholder { color: var(--ink-2); opacity: .45; }
+.gw-big { margin: 16px 0 12px; }
+.gw-big b { display: block; font-stretch: 125%; font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: -.01em; }
+.gw-big span { display: block; margin-top: 4px; font-size: 15px; color: var(--ink-2); }
+.gw-line { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 14px; line-height: 1.35; }
+.gw-line span { color: var(--ink-2); }
+.gw-line b { font-weight: 600; text-align: right; flex: none; }
+.gw-note { margin: 12px 0 0; }

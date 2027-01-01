@@ -1,6 +1,6 @@
 // Training and nutrition advice: stalled lifts, plate loading, warm-up ramps, PR flags, automatic calorie target.
 // Pure logic, no screens.
-import { state, addDays, ymd, parseYmd, ex, exerciseHistory, sortedSessions, workingSets, e1rm, sum } from './store.js';
+import { state, addDays, ymd, parseYmd, ex, exerciseHistory, sortedSessions, workingSets, e1rm, sum, bwRolling } from './store.js';
 import * as nut from './nutrition.js';
 
 // ---------- stalled lifts
@@ -104,4 +104,26 @@ export function autoAdjust(on = ymd()) {
   nut.setTargets(r.to, on);
   state.settings.calNote = { date: on, from: r.from, to: r.to, pace: r.pace };
   return state.settings.calNote;
+}
+
+// ---------- goal weight
+/**
+ * When will the 7-day average reach `goal`, at the pace of the last 4 weeks of weigh-ins? Returns { kind, cur, left, ... }:
+ *   none – no weigh-ins yet     done – already there     wait – too few (or too old) weigh-ins for a pace
+ *   away – weight is flat or moving the other way        eta  – { date, weeks }; `far` when it is over 3 years out
+ * `plan` is the [earliest, latest] date at the planned gain, when the goal is above today's weight.
+ */
+export function goalForecast(goal, from, on = ymd()) {
+  const cur = bwRolling().filter((p) => p.date <= on).at(-1); if (!cur) return { kind: 'none' };
+  const left = goal - cur.avg, [lo, hi] = state.settings.gainTarget, out = { cur: cur.avg, left };
+  if (Math.abs(left) < 0.05 || (from != null && (goal - from) * left < 0)) return { ...out, kind: 'done' };
+  const at = (rate) => addDays(on, Math.ceil(left / rate * 7));
+  if (left > 0 && lo > 0) out.plan = [at(hi), at(lo)];
+  const pts = state.bodyweight.filter((p) => p.date > addDays(on, -28) && p.date <= on).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const span = pts.length ? Math.round((parseYmd(pts.at(-1).date) - parseYmd(pts[0].date)) / 864e5) : 0;
+  if (pts.length < 5 || span < 7 || cur.date < addDays(on, -10)) return { ...out, kind: 'wait', weighins: pts.length };
+  const rate = trend(pts); Object.assign(out, { rate, days: span + 1 });
+  if (Math.abs(rate) < 0.1 || rate * left < 0) return { ...out, kind: 'away' };
+  const weeks = left / rate;
+  return { ...out, kind: 'eta', weeks, far: weeks > 156, date: weeks > 156 ? null : at(rate) };
 }

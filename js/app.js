@@ -32,7 +32,7 @@ const LEG_MUSCLES = new Set(['quads', 'hamstrings', 'glutes', 'calves']);
 const sideWord = (e) => (LEG_MUSCLES.has(e.muscles?.[0]) ? 'leg' : 'arm');
 
 
-export const APP_VERSION = 'v27';
+export const APP_VERSION = 'v28';
 
 // ---------------------------------------------------------------- UI state
 const ui = { tab: 'today', dayId: null, progMode: 'exercises', weekOffset: 0, pickedToday: null };
@@ -994,6 +994,37 @@ function openWorkoutEditor(s, date = null) {
 }
 
 // ================================================================= BODY
+/** The answer under the goal weight box. */
+function goalHTML() {
+  const G = state.settings.goalWeight;
+  if (!G) return '<p class="muted small gw-note">Enter a weight to see when you’ll reach it.</p>';
+  const r = coach.goalForecast(G.w, G.from);
+  if (r.kind === 'none') return '<p class="muted small gw-note">Save a weigh-in first, then you’ll see an estimate here.</p>';
+  const day = (d) => fmtDate(d, d.slice(0, 4) === today().slice(0, 4) ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+  const signed = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}`;
+  const long = (w) => { const d = Math.ceil(w * 7); return d < 14 ? `${d} day${d === 1 ? '' : 's'}` : w < 26 ? `${Math.round(w)} weeks` : `${Math.round(w / 4.345)} months`; };
+  const total = G.w - (G.from ?? r.cur), done = total ? Math.max(0, Math.min(1, 1 - r.left / total)) : 0;
+  const [lo, hi] = state.settings.gainTarget;
+  const plan = r.plan ? `<div class="gw-line"><span>At your planned +${lo}–${hi} lb/week</span><b>${day(r.plan[0])} – ${day(r.plan[1])}</b></div>` : '';
+  const pace = r.rate == null ? '' : `<div class="gw-line"><span>Your pace, last ${r.days} days</span><b>${signed(r.rate)} lb/week</b></div>`;
+  const big = (a, b) => `<div class="gw-big"><b>${a}</b><span>${b}</span></div>`;
+  const note = (t) => `<p class="muted small gw-note">${t}</p>`;
+  if (r.kind === 'done') return big('Goal reached', `Your 7-day average is ${r.cur.toFixed(1)} lb`) + glowBar(1, '', 'sm') + note('Set a new goal whenever you’re ready.');
+  const togo = `${Math.abs(r.left).toFixed(1)} lb to ${r.left > 0 ? 'gain' : 'lose'}`;
+  const bar = done > 0 ? glowBar(done, '', 'sm') : '';
+  if (r.kind === 'wait') return big(togo, `From your 7-day average of ${r.cur.toFixed(1)} lb`) + bar + plan + note('Your own estimate needs at least 5 recent weigh-ins spread over a week or more.');
+  if (r.kind === 'away') return big(togo, `Not on track to reach ${fmtW(G.w)} lb yet`) + bar + pace + plan
+    + note(Math.abs(r.rate) < 0.1 ? 'Your weight is holding steady right now, so there’s no date to give.' : `Your weight is heading ${r.rate > 0 ? 'up' : 'down'}, away from this goal.`);
+  return big(r.far ? '3+ years' : `Around ${day(r.date)}`, r.far ? togo : `About ${long(r.weeks)} · ${togo}`) + bar + pace + plan
+    + (r.days < 21 ? note('Early estimate. It gets more reliable after 3 weeks of weigh-ins.') : '');
+}
+function setGoalWeight(v) {
+  const w = Math.round(+String(v).replace(',', '.') * 10) / 10, G = state.settings.goalWeight;
+  if (!(w > 50 && w < 600)) { if (!String(v).trim()) delete state.settings.goalWeight; else return; }
+  else if (G?.w !== w || G.from == null) state.settings.goalWeight = { w, from: bwRolling().at(-1)?.avg ?? null };
+  save(); $('#gwres').innerHTML = goalHTML();
+}
+
 function renderBody() {
   const list = bwSorted(); const roll = bwRolling();
   const t = ui.bwDate || today(), isToday = t === today(); const todays = list.find((p) => p.date === t);
@@ -1022,6 +1053,9 @@ function renderBody() {
     <div class="card"><div class="row" style="margin-bottom:10px"><b class="grow">${isToday ? 'Today’s weigh-in' : 'Weigh-in'}${todays ? ' · saved' : ''}</b><input class="input date sm" type="date" id="bwdate" max="${today()}" value="${t}" aria-label="Weigh-in date"></div>
       <div class="bw-entry"><button class="step" data-bw="-0.2" aria-label="Less">−</button><input class="num-in grow" id="bwin" inputmode="decimal" value="${fmtW(lastW)}" aria-label="Body weight in lb"><button class="step" data-bw="0.2" aria-label="More">+</button><button class="btn" id="bwsave">${todays ? 'Update' : 'Save'}</button></div>
       <p class="muted small" style="margin:10px 0 0">Every morning, after the bathroom, before eating.</p></div>
+    <div class="card"><div style="margin-bottom:10px"><b>Goal weight</b></div>
+      <div class="bw-entry gw-entry"><button class="step" data-gw="-1" aria-label="Lower goal">−</button><input class="num-in grow" id="gwin" inputmode="decimal" placeholder="175" value="${state.settings.goalWeight ? fmtW(state.settings.goalWeight.w) : ''}" aria-label="Goal weight in lb"><button class="step" data-gw="1" aria-label="Higher goal">+</button></div>
+      <div id="gwres">${goalHTML()}</div></div>
     ${calNoteCard()}
     <div class="card"><div class="toggle" style="padding:0"><span><b>Automatic calorie target</b><div class="muted small" style="font-weight:500">${auto ? esc(check.next ? `Target changed recently. Next check ${fmtDate(check.next)}.` : check.text || 'Updating your target.') : 'Off. Your target only changes when you edit it.'}</div></span><button class="switch ${auto ? 'on' : ''}" id="autocal" aria-label="Automatic calorie target"></button></div></div>
     <div class="section-title">Today's fuel <button class="chip" id="editmac">Targets</button></div>
@@ -1040,10 +1074,13 @@ function renderBody() {
   });
 }
 
+$('#view').addEventListener('input', (e) => { if (e.target.id === 'gwin') setGoalWeight(e.target.value); });
 $('#view').addEventListener('click', (e) => {
   if (ui.tab !== 'body') return;
   const st = e.target.closest('[data-bw]');
   if (st) { const inp = $('#bwin'); inp.value = fmtW(Math.round(((+inp.value || 0) + +st.dataset.bw) * 10) / 10); haptic(6); return; }
+  const gs = e.target.closest('[data-gw]');
+  if (gs) { const inp = $('#gwin'); inp.value = fmtW((+inp.value.replace(',', '.') || Math.round(bwRolling().at(-1)?.avg ?? 160)) + +gs.dataset.gw); setGoalWeight(inp.value); haptic(6); return; }
   if (e.target.closest('#bwsave')) {
     const w = +$('#bwin').value.replace(',', '.');
     if (!(w > 50 && w < 600)) { toast('Enter a valid weight'); return; }
